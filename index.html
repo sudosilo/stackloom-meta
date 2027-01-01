@@ -400,6 +400,15 @@
   #shootCanvas { display: block; image-rendering: pixelated; border-radius: 6px; box-shadow: 0 0 0 3px #2463b0; touch-action: none; }
   .shoot.premium #shootCanvas { box-shadow: 0 0 0 3px #2463b0, 0 0 18px rgba(47, 180, 230, 0.7); }
 
+  /* Snake engine screen. BLUE PHONE EDIT */
+  .snk { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--page); user-select: none; -webkit-user-select: none; }
+  .snk[hidden] { display: none; }
+  #snkStatus { height: 30px; min-height: 30px; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 2px 14px; }
+  #snkCanvas { display: block; border-radius: 6px; box-shadow: 0 0 0 3px #2463b0; touch-action: none; }
+  .snk.premium #snkCanvas { box-shadow: 0 0 0 3px #2463b0, 0 0 18px rgba(47, 180, 230, 0.7); }
+  .snk-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px 12px 0; }
+  .snk-pad .btn { height: 44px; padding: 0; }
+
   /* Card engine screen */
   .cards { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--page); user-select: none; -webkit-user-select: none; }
   .cards[hidden] { display: none; }
@@ -608,7 +617,7 @@
     <p>Terminals are the machines that build games. Agents are AI programs, each one running up to three terminals by itself, accepting orders, building, and shipping, but they never play test. Devs are people who supervise up to three agents each, so builds go faster with fewer bugs. Everybody with a paycheck has a performance meter that slides unless the lobby has coffee, slackers work slower, and you can fire anyone from the Team tab. Game testers play every finished build, fix most bugs, and ship it for you, and managers make their testers faster and sharper. Everybody gets paid every night whether they did anything or not.</p>
     </details>
     <details><summary>Product lines</summary>
-    <p>Senior hires open new product lines, each one a new engine with a pile of skins: sudoku, bubble shooters, card games, lane runners, match three, pull out puzzles, energy and jobs games, crop timers, and vertical shooters. The Games tab keeps a sample of each so you can play what you are selling.</p>
+    <p>Senior hires open new product lines, each one a new engine with a pile of skins: sudoku, bubble shooters, card games, lane runners, match three, pull out puzzles, energy and jobs games, crop timers, vertical shooters, and snake games. The Games tab keeps a sample of each so you can play what you are selling.</p>
     </details>
     <details><summary>The tower</summary>
     <p>The Tower tab is your building from the side. Tap an empty slot to build a room: terminal bays, server closets for agents, dev pods, QA rooms, hacker dens, legal offices, marketing and sales, design lofts for senior hires, and perks like the coffee bar and the cafeteria. Rooms decide how many people you can hire. Bigger offices add floors. The same tab shows the competition: every rival's tower on the skyline, the market share pie, and who ships what.</p>
@@ -954,6 +963,38 @@
   <div class="dtools">
     <button id="shootRestart" class="btn">Restart</button>
     <button id="shootBomb" class="btn primary">Bomb</button>
+  </div>
+</div>
+
+<div id="snk" class="snk" hidden>
+  <header class="play-top">
+    <div class="play-title">
+      <div id="snkName" class="row-name"></div>
+      <div id="snkFor" class="quiet"></div>
+    </div>
+    <div class="stat"><span class="label">Score</span><span id="snkScore" class="value">0</span></div>
+    <div class="stat"><span class="label">Length</span><span id="snkLen" class="value">3</span></div>
+    <button id="snkClose" class="btn">Done</button>
+  </header>
+  <div id="snkStatus" class="doku-status"></div>
+  <main id="snkStage" class="stage">
+    <div id="snkWrap" class="board-wrap">
+      <canvas id="snkCanvas"></canvas>
+      <div id="snkOverlay" class="overlay">
+        <h1 id="snkOverlayTitle"></h1>
+        <p id="snkOverlayText"></p>
+        <button id="snkOverlayButton" class="btn primary">Start</button>
+      </div>
+    </div>
+  </main>
+  <div class="snk-pad">
+    <button id="snkL" class="btn">Left</button>
+    <button id="snkU" class="btn">Up</button>
+    <button id="snkD" class="btn">Down</button>
+    <button id="snkR" class="btn">Right</button>
+  </div>
+  <div class="dtools">
+    <button id="snkRestart" class="btn">Restart</button>
   </div>
 </div>
 
@@ -1531,6 +1572,29 @@ const SHOOT_BOMBS = {
 };
 
 // ------------------------------------------------------------------
+// ELEVENTH PRODUCT LINE: SNAKE, THE EVER LONGER THING
+// Built from Snake Skins. Steer a line around a grid, eat, grow, do not
+// touch yourself. Each skin is a different thing getting longer for no
+// reason. Basic skins use emoji in every cell, premium draws the body.
+// ------------------------------------------------------------------
+const SNAKE_THEMES = {
+  serpent: { label: "Hiss Hunt", work: 18, bg: "#f3f7fc", grid: "#e2eaf5", glyphs: ["🐍", "🟩", "🐭"], names: ["snake", "body link", "mouse"], colors: ["#3a9d4f", "#6bc47a", "#8a8f98"] },
+  dong: { label: "Mushroom Mile", work: 20, bg: "#fdf3f3", grid: "#f5e2e2", glyphs: ["🍄", "⚪", "🍩"], names: ["mushroom", "stalk link", "donut"], colors: ["#d0584f", "#f1d3b5", "#e8a33d"] },
+  train: { label: "Choo Chain", work: 20, bg: "#f2f6fb", grid: "#dfe8f4", glyphs: ["🚂", "🚃", "⚫"], names: ["engine", "cargo car", "coal"], colors: ["#2463b0", "#7d8b99", "#3a3f47"] },
+  bus: { label: "Route Rush", work: 20, bg: "#fffbea", grid: "#f5edc8", glyphs: ["🚌", "🚏", "🧍"], names: ["bus", "bus stop", "passenger"], colors: ["#f2c230", "#d0584f", "#8f6ee8"] },
+  pede: { label: "Leggy Lane", work: 18, bg: "#f3fbe8", grid: "#e2f0cf", glyphs: ["🐛", "🟠", "🍃"], names: ["centipede", "leg segment", "leaf"], colors: ["#8a5cb8", "#f39c4a", "#4f9d3a"] },
+  sausage: { label: "Link Lunch", work: 18, bg: "#fff6e8", grid: "#f5e6cf", glyphs: ["🌭", "🔴", "🥖"], names: ["hot dog", "sausage link", "bun"], colors: ["#c0573e", "#d0584f", "#c68a52"] }
+};
+const SNAKE_PACE = {
+  calm: { label: "calm pace", tick: 140, work: 0 },
+  quick: { label: "quick pace", tick: 90, work: 3 }
+};
+const SNAKE_WALLS = {
+  solid: { label: "solid walls", wrap: false, work: 0 },
+  wrap: { label: "wrap around walls", wrap: true, work: 2 }
+};
+
+// ------------------------------------------------------------------
 // Company rules
 // ------------------------------------------------------------------
 const DAY_SECONDS = 45;
@@ -1611,6 +1675,8 @@ const SENIORS = [
     text: "Spent a career making phone ads for games that look nothing like the ads. Customers start ordering math gate runners, the game from the ads, and runner builds go faster." },
   { key: "arcade", title: "Arcade veteran", name: "Rhonda", cost: 5000, salary: 320, office: 1, needs: "physics", line: "shooter", lineName: "Shooter line",
     text: "Held the high score at a pizza place for eleven years. Customers start ordering vertical shooters like Dragon Drop and Delivery Drop, and shooter builds go faster." },
+  { key: "brick", title: "Brick phone veteran", name: "Mabel", cost: 5200, salary: 330, office: 1, needs: "arcade", line: "snake", lineName: "Snake line",
+    text: "Got through every bus ride of the year 2000 on one game. Customers start ordering snake games like Hiss Hunt and Route Rush, and snake builds go faster." },
   { key: "systems", title: "Systems designer", name: "Halvard", cost: 7500, salary: 420, office: 2, needs: "physics", line: "cards", lineName: "Card line",
     text: "Reads rulebooks for fun. Customers start ordering themed card decks for solitaire and video poker, and deck builds go faster." },
   { key: "art", title: "Art director", name: "Celeste", cost: 12000, salary: 600, office: 2, needs: "systems", line: "art", lineName: "premium line",
@@ -1666,8 +1732,8 @@ const MARKET_EVENTS = [
     text: "Rent and terminal upkeep cost half again as much.",
     bills: 1.5 },
   { id: "retro", day: 24, days: 4, title: "A retro arcade craze hits",
-    text: "Shooters and bubble shooters are hot. Demand and pay go up for both.",
-    demand: { shooter: 4, bubble: 3 }, pay: { shooter: 1.35, bubble: 1.25 } },
+    text: "Shooters, bubble shooters and snake games are hot. Demand and pay go up for all three.",
+    demand: { shooter: 4, bubble: 3, snake: 3 }, pay: { shooter: 1.35, bubble: 1.25, snake: 1.25 } },
   { id: "feed", day: 27, days: 4, title: "The big social network changes its feed to push games",
     text: "Energy and jobs games and crop timers spread like a rash. Mob and farm orders spike and pay more.",
     demand: { mob: 4, farm: 4 }, pay: { mob: 1.4, farm: 1.4 }, traffic: 1.25 },
@@ -1801,7 +1867,7 @@ function renderNews() {
 // ------------------------------------------------------------------
 const CVE_NAMES = {
   blocks: "Blockbleed", doku: "Sudokill", bubble: "Popshell", cards: "Shuffle Shock", runner: "Gate Crash",
-  match: "Sweet Spill", jam: "Jamjack", mob: "Mobshell", farm: "Cropdrop", shooter: "Spritestorm"
+  match: "Sweet Spill", jam: "Jamjack", mob: "Mobshell", farm: "Cropdrop", shooter: "Spritestorm", snake: "Hissfault"
 };
 const CVE_DAYS = [10, 23, 35, 47];
 const CVE_MAX_GAMES = 6;
@@ -2208,7 +2274,7 @@ function demolishRoom(id) {
 // The competition. Rival studios ship games every night, some of them
 // originals. Their totals set the skyline and the market share pie.
 // ------------------------------------------------------------------
-const ALL_LINES = ["blocks", "doku", "bubble", "cards", "runner", "match", "jam", "mob", "farm", "shooter"];
+const ALL_LINES = ["blocks", "doku", "bubble", "cards", "runner", "match", "jam", "mob", "farm", "shooter", "snake"];
 const RIVAL_COLORS = { "Gloomsoft": "#55606e", "Tadpole Interactive": "#3f9a3a", "Megabyte Mills": "#d14f9c", "Hollowpoint Games": "#b07a12" };
 function ensureRivals() {
   const c = company;
@@ -2619,7 +2685,7 @@ const FINISHES = {
 };
 const LINE_THEMES = () => ({
   blocks: THEMES, doku: DOKU_THEMES, bubble: BUBBLE_THEMES, cards: CARD_THEMES, runner: RUNNER_THEMES,
-  match: MATCH_THEMES, jam: JAM_THEMES, mob: MOB_THEMES, farm: FARM_THEMES, shooter: SHOOT_THEMES
+  match: MATCH_THEMES, jam: JAM_THEMES, mob: MOB_THEMES, farm: FARM_THEMES, shooter: SHOOT_THEMES, snake: SNAKE_THEMES
 });
 function themeMapFor(line) { return LINE_THEMES()[line || "blocks"] || THEMES; }
 
@@ -2791,7 +2857,7 @@ function buildSpec(line, a, b, platform, finish) {
 
 // The variety counter: every distinct product the studio has shipped,
 // counted against every product the engines could possibly make.
-const OPTION_FIELDS = ["pieceSet", "board", "speed", "level", "palette", "pace", "game", "math", "length", "colors", "moves", "size", "lives", "energy", "rot", "bombs"];
+const OPTION_FIELDS = ["pieceSet", "board", "speed", "level", "palette", "pace", "game", "math", "length", "colors", "moves", "size", "lives", "energy", "rot", "bombs", "walls"];
 function variantKey(order) {
   return [order.line || "blocks", order.theme, order.mix || "", order.premium ? 1 : 0, order.platform || "mobile", order.finish || "", order.prefix || "", order.suffix || ""]
     .concat(OPTION_FIELDS.map(f => order[f] == null ? "" : order[f])).join("|");
@@ -2800,7 +2866,7 @@ function possibleVariants() {
   const K = o => Object.keys(o).length;
   const opts = { blocks: K(PIECE_SETS) * K(BOARDS) * K(SPEEDS), doku: K(DOKU_LEVELS), bubble: K(BUBBLE_PALETTES) * K(BUBBLE_PACES), cards: K(CARD_GAMES),
     runner: K(RUNNER_MATH) * K(RUNNER_LENGTHS), match: K(MATCH_COLORS) * K(MATCH_MOVES), jam: K(JAM_SIZES) * K(JAM_LIVES), mob: K(MOB_ENERGY) * K(MOB_LENGTHS),
-    farm: K(FARM_SIZES) * K(FARM_ROT), shooter: K(SHOOT_PACE) * K(SHOOT_BOMBS) };
+    farm: K(FARM_SIZES) * K(FARM_ROT), shooter: K(SHOOT_PACE) * K(SHOOT_BOMBS), snake: K(SNAKE_PACE) * K(SNAKE_WALLS) };
   const decor = 2 * K(PLATFORMS) * (K(FINISHES) + 1) * (TITLE_PREFIXES.length + 1) * (TITLE_SUFFIXES.length + 1);
   return Object.keys(opts).reduce((n, l) => { const k = K(themeMapFor(l)); return n + k * k * opts[l] * decor; }, 0);
 }
@@ -3333,9 +3399,11 @@ function isJam(order) { return order.line === "jam"; }
 function isMob(order) { return order.line === "mob"; }
 function isShooter(order) { return order.line === "shooter"; }
 function isFarm(order) { return order.line === "farm"; }
+function isSnake(order) { return order.line === "snake"; }
 function lookFor(order) {
   if (isMob(order)) return MOB_THEMES[order.theme];
   if (isShooter(order)) return SHOOT_THEMES[order.theme];
+  if (isSnake(order)) return SNAKE_THEMES[order.theme];
   if (isFarm(order)) return FARM_THEMES[order.theme];
   if (isJam(order)) return JAM_THEMES[order.theme];
   if (isMatch(order)) return MATCH_THEMES[order.theme];
@@ -3354,6 +3422,7 @@ function bugSlots(order) {
   if (isJam(order)) return JAM_THEMES[order.theme].colors.length;
   if (isMob(order)) return MOB_THEMES[order.theme].glyphs.length;
   if (isShooter(order)) return SHOOT_THEMES[order.theme].glyphs.length;
+  if (isSnake(order)) return SNAKE_THEMES[order.theme].glyphs.length;
   if (isFarm(order)) return FARM_THEMES[order.theme].glyphs.length;
   return PIECE_SETS[order.pieceSet].shapes.length;
 }
@@ -3375,6 +3444,7 @@ function baseSpec(order) {
   }
   if (isCards(order)) return lookFor(order).label + " for " + CARD_GAMES[order.game].label + prem;
   if (isShooter(order)) return lookFor(order).label + " vertical shooter, " + SHOOT_PACE[order.pace].label + ", " + SHOOT_BOMBS[order.bombs].label + prem;
+  if (isSnake(order)) return lookFor(order).label + " snake game, " + SNAKE_PACE[order.pace].label + ", " + SNAKE_WALLS[order.walls].label + prem;
   if (isMob(order)) return lookFor(order).label + " energy and jobs game, " + MOB_ENERGY[order.energy].label + ", " + MOB_LENGTHS[order.length].label + prem;
   if (isFarm(order)) return lookFor(order).label + " crop timer game, " + FARM_SIZES[order.size].label + ", " + FARM_ROT[order.rot].label + prem;
   if (isJam(order)) return lookFor(order).label + " pull out puzzle, " + JAM_SIZES[order.size].label + ", " + JAM_LIVES[order.lives].label + prem;
@@ -3491,6 +3561,21 @@ function buildJamFile(customer, themeKey, sizeKey, livesKey, premium) {
   };
 }
 
+function buildSnakeFile(customer, themeKey, paceKey, wallsKey, premium) {
+  const look = SNAKE_THEMES[themeKey];
+  return {
+    product: "snake",
+    themeName: look.label,
+    customer: customer,
+    premium: !!premium,
+    bg: look.bg,
+    grid: look.grid,
+    tick: SNAKE_PACE[paceKey].tick,
+    wrap: SNAKE_WALLS[wallsKey].wrap,
+    parts: look.names.map((name, i) => ({ name: name, glyph: look.glyphs[i], color: look.colors[i] }))
+  };
+}
+
 function buildShooterFile(customer, themeKey, paceKey, bombsKey, premium) {
   const look = SHOOT_THEMES[themeKey];
   return {
@@ -3555,6 +3640,7 @@ function buildThemeFile(order) {
 }
 
 function buildBaseFile(order) {
+  if (isSnake(order)) return buildSnakeFile(order.customer, order.theme, order.pace, order.walls, order.premium);
   if (isShooter(order)) return buildShooterFile(order.customer, order.theme, order.pace, order.bombs, order.premium);
   if (isMob(order)) return buildMobFile(order.customer, order.theme, order.energy, order.length, order.premium);
   if (isFarm(order)) return buildFarmFile(order.customer, order.theme, order.size, order.rot, order.premium);
@@ -3600,6 +3686,11 @@ function withBug(file, bug) {
   if (copy.product === "bubble") {
     copy.bubbles[bug.pieceIndex].glyph = "?";
     copy.bubbles[bug.pieceIndex].color = "#c3c8ca";
+    return copy;
+  }
+  if (copy.product === "snake") {
+    copy.parts[bug.pieceIndex].glyph = "?";
+    copy.parts[bug.pieceIndex].color = "#c3c8ca";
     return copy;
   }
   if (copy.product === "shooter") {
@@ -3712,6 +3803,15 @@ const HOUSE_JAM = {
   file: buildJamFile("The studio", "cars", "small", "forgiving", false)
 };
 
+const HOUSE_SNAKE = {
+  id: "housesnake",
+  customer: "the studio",
+  spec: "Hiss Hunt, the sample snake game every studio keeps on hand",
+  day: 0,
+  bug: false,
+  file: buildSnakeFile("The studio", "serpent", "calm", "solid", false)
+};
+
 const HOUSE_SHOOTER = {
   id: "houseshooter",
   customer: "the studio",
@@ -3763,6 +3863,7 @@ function makeOffer(forcedLine) {
   if (lineOpen("mob")) lines.push("mob");
   if (lineOpen("shooter")) lines.push("shooter");
   if (lineOpen("farm")) lines.push("farm");
+  if (lineOpen("snake")) lines.push("snake");
   let weights = lines.map(l => lineFrozen(l) ? 0 : eventMod("demand", l));
   if (!weights.some(w => w > 0)) weights = lines.map(() => 1);
   let roll = Math.random() * weights.reduce((a, b) => a + b, 0);
@@ -3779,6 +3880,7 @@ function makeOffer(forcedLine) {
   else if (line === "mob") order = makeMobOffer();
   else if (line === "shooter") order = makeShooterOffer();
   else if (line === "farm") order = makeFarmOffer();
+  else if (line === "snake") order = makeSnakeOffer();
   else order = makeBlockOffer();
   if (lineOpen("art") && Math.random() < 0.3) {
     order.premium = true;
@@ -3860,6 +3962,21 @@ function makeMatchOffer() {
   };
   order.work = MATCH_THEMES[order.theme].work + MATCH_COLORS[order.colors].work + MATCH_MOVES[order.moves].work;
   return priceOrder(order, 11);
+}
+
+function makeSnakeOffer() {
+  const order = {
+    id: company.nextId++,
+    line: "snake",
+    customer: pick(CUSTOMERS),
+    theme: pick(Object.keys(SNAKE_THEMES)),
+    pace: pick(["calm", "calm", "quick"]),
+    walls: pick(["solid", "solid", "wrap"]),
+    status: "offer", progress: 0, terminal: -1, builtBy: -1, bug: null, tested: false,
+    expiresAt: company.time + 40, deadline: 0, readyAt: 0
+  };
+  order.work = SNAKE_THEMES[order.theme].work + SNAKE_PACE[order.pace].work + SNAKE_WALLS[order.walls].work;
+  return priceOrder(order, 12);
 }
 
 function makeShooterOffer() {
@@ -4265,7 +4382,7 @@ function strip(colors) {
 }
 
 function motifLine(order) {
-  const motifs = (isDoku(order) || isBubble(order) || isCards(order) || isRunner(order) || isMatch(order) || isJam(order) || isMob(order) || isFarm(order) || isShooter(order) ? lookFor(order).glyphs : THEMES[order.theme].motifs).filter(Boolean);
+  const motifs = (isDoku(order) || isBubble(order) || isCards(order) || isRunner(order) || isMatch(order) || isJam(order) || isMob(order) || isFarm(order) || isShooter(order) || isSnake(order) ? lookFor(order).glyphs : THEMES[order.theme].motifs).filter(Boolean);
   return motifs.length ? `<div class="motifs">${motifs.join(" ")}</div>` : "";
 }
 
@@ -4884,11 +5001,11 @@ function renderOffice() {
 }
 
 function renderGames() {
-  let html = `<p class="note">Every block game runs on the block engine, every doku on the doku engine, every bubble shooter on the bubble engine, every deck on the deck engine, every gate runner on the runner engine, every match three on the match engine, every pull out puzzle on the jam engine, every energy and jobs game on the mob engine, every crop timer on the farm engine, and every vertical shooter on the shooter engine. The only difference between products on the same engine is the theme file. Premium products are the same file with one flag flipped and a bigger invoice. Tap View file to see one.</p>`;
+  let html = `<p class="note">Every block game runs on the block engine, every doku on the doku engine, every bubble shooter on the bubble engine, every deck on the deck engine, every gate runner on the runner engine, every match three on the match engine, every pull out puzzle on the jam engine, every energy and jobs game on the mob engine, every crop timer on the farm engine, and every vertical shooter on the shooter engine, and every snake game on the snake engine. The only difference between products on the same engine is the theme file. Premium products are the same file with one flag flipped and a bigger invoice. Tap View file to see one.</p>`;
   html += renderVarietyCounter();
   html += renderMashup();
   html += renderHackCard();
-  [HOUSE_GAME, HOUSE_DOKU, HOUSE_BUBBLE, HOUSE_DECK, HOUSE_POKER, HOUSE_RUNNER, HOUSE_MATCH, HOUSE_JAM, HOUSE_MOB, HOUSE_FARM, HOUSE_SHOOTER, ...company.catalog].forEach(game => {
+  [HOUSE_GAME, HOUSE_DOKU, HOUSE_BUBBLE, HOUSE_DECK, HOUSE_POKER, HOUSE_RUNNER, HOUSE_MATCH, HOUSE_JAM, HOUSE_MOB, HOUSE_FARM, HOUSE_SHOOTER, HOUSE_SNAKE, ...company.catalog].forEach(game => {
     html += `
       <article class="order">
         ${strip(fileColors(game.file))}
@@ -5176,6 +5293,7 @@ function gameById(id) {
   if (id === "housejam") return HOUSE_JAM;
   if (id === "housemob") return HOUSE_MOB;
   if (id === "houseshooter") return HOUSE_SHOOTER;
+  if (id === "housesnake") return HOUSE_SNAKE;
   if (id === "housefarm") return HOUSE_FARM;
   return company.catalog.find(game => game.id === id);
 }
@@ -5186,6 +5304,7 @@ function fileColors(file) {
   if (file.product === "match") return file.candies.map(p => p.color);
   if (file.product === "jam") return file.kinds.map(p => p.color);
   if (file.product === "mob") return file.jobs.map(p => p.color);
+  if (file.product === "snake") return file.parts.map(p => p.color).concat([file.bg]);
   if (file.product === "shooter") return file.sprites.map(p => p.color).concat([file.sky, file.shot]);
   if (file.product === "farm") return file.crops.map(p => p.color);
   if (file.product === "runner") return [file.goodGate, file.badGate, file.road, file.ground, file.sky];
@@ -6162,6 +6281,7 @@ function openPlay(file, context) {
   else if (file.product === "jam") openJam(file, context);
   else if (file.product === "mob") openMob(file, context);
   else if (file.product === "shooter") openShooter(file, context);
+  else if (file.product === "snake") openSnake(file, context);
   else if (file.product === "farm") openFarm(file, context);
   else openBlocks(file, context);
 }
@@ -6223,6 +6343,9 @@ function finishPlayTest(orderId) {
     } else if (isBubble(order)) {
       const bubbleName = BUBBLE_THEMES[order.theme].names[order.bug.pieceIndex];
       notify("Play test found a bug. The " + bubbleName + " bubble had gone grey with a question mark on it. Fixed before shipping.", true);
+    } else if (isSnake(order)) {
+      const partName = SNAKE_THEMES[order.theme].names[order.bug.pieceIndex];
+      notify("Play test found a bug. The " + partName + " showed up as a question mark. Fixed before shipping.", true);
     } else if (isShooter(order)) {
       const spriteName = SHOOT_THEMES[order.theme].names[order.bug.pieceIndex];
       notify("Play test found a bug. The " + spriteName + " showed up as a question mark. Fixed before shipping.", true);
@@ -9633,6 +9756,184 @@ window.addEventListener("resize", () => {
 });
 
 // ------------------------------------------------------------------
+// THE SNAKE ENGINE
+// Snake Skins' loop, reading a skin file. Swipe, arrows, or the pad to
+// steer. Fixed step on a timer so a fast phone does not double the speed.
+// ------------------------------------------------------------------
+const SN_N = 16, SN_C = 20, SN_PX = SN_N * SN_C;
+const snRoot = document.getElementById("snk");
+const snStage = document.getElementById("snkStage");
+const snWrap = document.getElementById("snkWrap");
+const snCanvas = document.getElementById("snkCanvas");
+const snCtx = snCanvas.getContext("2d");
+const snOverlay = document.getElementById("snkOverlay");
+const snStatusEl = document.getElementById("snkStatus");
+const SN_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+let snOpen = false;
+let sn = null;
+
+function snStatus(text) { snStatusEl.textContent = text || ""; snStatusEl.className = "doku-status"; }
+function snShowOverlay(title, text, label) {
+  document.getElementById("snkOverlayTitle").textContent = title;
+  document.getElementById("snkOverlayText").textContent = text;
+  document.getElementById("snkOverlayButton").textContent = label;
+  snOverlay.hidden = false;
+}
+function snStats() {
+  document.getElementById("snkScore").textContent = sn.score;
+  document.getElementById("snkLen").textContent = sn.body.length;
+}
+function snPlaceFood() {
+  const free = [];
+  for (let y = 0; y < SN_N; y++) for (let x = 0; x < SN_N; x++) if (!sn.body.some(b => b.x === x && b.y === y)) free.push({ x: x, y: y });
+  sn.food = free.length ? free[Math.floor(Math.random() * free.length)] : null;
+}
+function snStart() {
+  const m = SN_N >> 1;
+  sn.body = [{ x: m, y: m }, { x: m - 1, y: m }, { x: m - 2, y: m }];
+  sn.dir = 1; sn.queue = []; sn.score = 0; sn.acc = 0; sn.state = "playing";
+  snPlaceFood();
+  snOverlay.hidden = true;
+  snStatus("Best " + sn.hi + ".");
+  snStats();
+}
+function snTurn(d) {
+  if (!sn || sn.state !== "playing") return;
+  const last = sn.queue.length ? sn.queue[sn.queue.length - 1] : sn.dir;
+  if (d === last || (d + 2) % 4 === last || sn.queue.length >= 2) return;
+  sn.queue.push(d);
+}
+function snStep() {
+  if (sn.queue.length) sn.dir = sn.queue.shift();
+  const d = SN_DIRS[sn.dir], h = sn.body[0];
+  let nx = h.x + d[0], ny = h.y + d[1];
+  if (sn.file.wrap) { nx = (nx + SN_N) % SN_N; ny = (ny + SN_N) % SN_N; }
+  const eat = sn.food && nx === sn.food.x && ny === sn.food.y;
+  const limit = eat ? sn.body.length : sn.body.length - 1;
+  const hitWall = nx < 0 || ny < 0 || nx >= SN_N || ny >= SN_N;
+  let hitSelf = false;
+  for (let i = 0; i < limit; i++) if (sn.body[i].x === nx && sn.body[i].y === ny) { hitSelf = true; break; }
+  if (hitWall || hitSelf) {
+    sfx("hit");
+    sn.hi = Math.max(sn.hi, sn.score);
+    sn.state = "dead";
+    snShowOverlay("Game over", "Score " + sn.score + ". Best " + sn.hi + ". The " + sn.file.parts[0].name + " ran out of room.", "Play again");
+    return;
+  }
+  sn.body.unshift({ x: nx, y: ny });
+  if (eat) { sn.score += 10; snPlaceFood(); snStats(); } else sn.body.pop();
+  if (eat) snStatus("Best " + sn.hi + ".");
+}
+function snGlyph(g, cx, cy, size) {
+  snCtx.font = size + "px system-ui, sans-serif";
+  snCtx.textAlign = "center"; snCtx.textBaseline = "middle";
+  snCtx.fillStyle = "#1c2833";
+  snCtx.fillText(g, Math.round(cx), Math.round(cy));
+}
+function snDraw() {
+  const f = sn.file, c = snCtx;
+  c.fillStyle = f.bg; c.fillRect(0, 0, SN_PX, SN_PX);
+  c.fillStyle = f.grid;
+  for (let y = 0; y < SN_N; y++) for (let x = 0; x < SN_N; x++) if ((x + y) % 2) c.fillRect(x * SN_C, y * SN_C, SN_C, SN_C);
+  const head = f.parts[0], bodyP = f.parts[1], foodP = f.parts[2];
+  if (sn.food) {
+    const fx = sn.food.x * SN_C + SN_C / 2, fy = sn.food.y * SN_C + SN_C / 2;
+    if (f.premium && foodP.glyph !== "?") { c.fillStyle = foodP.color; c.beginPath(); c.arc(fx, fy, SN_C * 0.36, 0, Math.PI * 2); c.fill(); c.fillStyle = "rgba(255,255,255,0.6)"; c.beginPath(); c.arc(fx - 3, fy - 3, 3, 0, Math.PI * 2); c.fill(); }
+    else snGlyph(foodP.glyph, fx, fy, SN_C - 3);
+  }
+  for (let i = sn.body.length - 1; i >= 0; i--) {
+    const b = sn.body[i], cx = b.x * SN_C + SN_C / 2, cy = b.y * SN_C + SN_C / 2, p = i === 0 ? head : bodyP;
+    if (f.premium && p.glyph !== "?") {
+      c.fillStyle = p.color;
+      const r = i === 0 ? SN_C * 0.5 : SN_C * 0.42;
+      c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "rgba(255,255,255,0.35)"; c.beginPath(); c.arc(cx - 3, cy - 3, r * 0.4, 0, Math.PI * 2); c.fill();
+      if (i === 0) {
+        const d = SN_DIRS[sn.dir];
+        c.fillStyle = "#ffffff";
+        [-1, 1].forEach(s => { c.beginPath(); c.arc(cx + d[0] * 4 + (d[1] ? s * 4 : 0), cy + d[1] * 4 + (d[0] ? s * 4 : 0), 2.4, 0, Math.PI * 2); c.fill(); });
+        c.fillStyle = "#1c2833";
+        [-1, 1].forEach(s => { c.beginPath(); c.arc(cx + d[0] * 5 + (d[1] ? s * 4 : 0), cy + d[1] * 5 + (d[0] ? s * 4 : 0), 1.2, 0, Math.PI * 2); c.fill(); });
+      }
+    } else snGlyph(p.glyph, cx, cy, SN_C - 2);
+  }
+}
+let snLast = 0;
+function snFrame(time) {
+  if (!snOpen || !sn) return;
+  const dt = snLast ? Math.min(time - snLast, 100) : 0;
+  snLast = time;
+  if (sn.state === "playing") {
+    sn.acc += dt;
+    let lastScore = sn.score;
+    while (sn.acc >= sn.file.tick) { sn.acc -= sn.file.tick; snStep(); if (sn.state !== "playing") break; }
+    if (sn.score !== lastScore) snStats();
+    document.getElementById("snkLen").textContent = sn.body.length;
+  }
+  snDraw();
+  requestAnimationFrame(snFrame);
+}
+function snResize() {
+  if (!snOpen || !sn) return;
+  const availW = snStage.clientWidth - 16, availH = snStage.clientHeight - 16;
+  const sc = Math.max(0.5, Math.min(availW / SN_PX, availH / SN_PX));
+  const cw = Math.floor(SN_PX * sc);
+  snWrap.style.width = cw + "px"; snWrap.style.height = cw + "px";
+  snCanvas.style.width = cw + "px"; snCanvas.style.height = cw + "px";
+}
+let snSwipe = null;
+snCanvas.addEventListener("pointerdown", e => { if (sn) { e.preventDefault(); snSwipe = { x: e.clientX, y: e.clientY }; } });
+snCanvas.addEventListener("pointermove", e => {
+  if (!snSwipe) return;
+  const dx = e.clientX - snSwipe.x, dy = e.clientY - snSwipe.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+  snTurn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+  snSwipe = { x: e.clientX, y: e.clientY };
+});
+snCanvas.addEventListener("pointerup", () => { snSwipe = null; });
+snCanvas.addEventListener("pointercancel", () => { snSwipe = null; });
+document.getElementById("snkU").addEventListener("click", () => snTurn(0));
+document.getElementById("snkR").addEventListener("click", () => snTurn(1));
+document.getElementById("snkD").addEventListener("click", () => snTurn(2));
+document.getElementById("snkL").addEventListener("click", () => snTurn(3));
+document.getElementById("snkRestart").addEventListener("click", () => { if (sn && sn.state !== "ready") snStart(); });
+document.getElementById("snkOverlayButton").addEventListener("click", () => { if (sn) snStart(); });
+document.addEventListener("keydown", e => {
+  if (!snOpen) return;
+  const map = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 };
+  if (e.key in map) { e.preventDefault(); snTurn(map[e.key]); }
+});
+
+function openSnake(file, context) {
+  sn = { file: file, ctx: context || {}, state: "ready", hi: 0, score: 0, body: [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }], dir: 1, queue: [], food: { x: 12, y: 8 }, acc: 0 };
+  snOpen = true;
+  snRoot.classList.toggle("premium", !!file.premium);
+  snCanvas.width = SN_PX; snCanvas.height = SN_PX;
+  document.getElementById("snkName").textContent = file.themeName + (file.premium ? " premium" : "");
+  document.getElementById("snkFor").textContent = "For " + file.customer;
+  snStatus("");
+  snShowOverlay(file.themeName,
+    sn.ctx.orderId != null
+      ? "Play this build the way the customer will. If a piece looks wrong, that is a bug."
+      : "Swipe or use the pad to steer. Eat, grow, do not hit a wall or yourself.",
+    "Start");
+  snRoot.hidden = false;
+  snStats();
+  requestAnimationFrame(() => { snResize(); snLast = 0; requestAnimationFrame(snFrame); });
+}
+function closeSnake() {
+  snOpen = false;
+  snRoot.hidden = true;
+  const orderId = sn ? sn.ctx.orderId : null;
+  sn = null;
+  finishPlayTest(orderId);
+  lastTick = performance.now();
+  render();
+}
+document.getElementById("snkClose").addEventListener("click", closeSnake);
+window.addEventListener("resize", snResize);
+
+// ------------------------------------------------------------------
 // The studio clock. Company time stops while you play test.
 // ------------------------------------------------------------------
 // BLUE PHONE EDIT: keys for people playing on a computer.
@@ -9640,7 +9941,7 @@ const held = {};
 document.addEventListener("keydown", event => {
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName)) return;
   const k = event.key;
-  const closers = [[bubOpen, closeBubble], [runOpen, closeRunner], [matOpen, closeMatch], [jamOpen, closeJam], [mobOpen, closeMob], [frmOpen, closeFarm], [shOpen, closeShooter], [cardsOpen, closeCards]];
+  const closers = [[bubOpen, closeBubble], [runOpen, closeRunner], [matOpen, closeMatch], [jamOpen, closeJam], [mobOpen, closeMob], [frmOpen, closeFarm], [shOpen, closeShooter], [snOpen, closeSnake], [cardsOpen, closeCards]];
   if (k === "Escape") {
     const open = closers.find(x => x[0]);
     if (open) { open[1](); return; }
